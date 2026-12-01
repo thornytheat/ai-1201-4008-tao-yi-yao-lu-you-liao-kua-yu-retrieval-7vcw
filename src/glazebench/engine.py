@@ -10,6 +10,7 @@ from .pigment_channels import service as recall
 from .firing_match import service as gate
 from .glaze_order import service as order
 from .tile_trial import service as dispatch
+from .receipt_review import service as receipt_review
 
 
 class FiringDesk:
@@ -88,6 +89,16 @@ class FiringDesk:
     def diagnostics(self, raw, actor):
         if not actor.operator:
             raise InputError('diagnostics require operator role')
+        if receipt_review.has_review_input(raw):
+            # The existing operator verification entry also serves the
+            # old-receipt pickup reconciliation workflow: review-shaped
+            # bodies are adjudicated against the frame visible at ``at``.
+            now = self.clock()
+            at = integer(raw.get('at', now), 'as-of review time')
+            frame, _ = self.store.frame(at)
+            report = receipt_review.run_review(raw, frame, now)
+            return {'entry': 'substitute-inspect', 'receipt_review': report,
+                    'released_cursor': frame.recipe_revision.cursor}
         query, frame, state, allowed, denials, offers, _ = self._read(raw,actor)
         assigned = order.rank(query,offers,state,frame)
         gate_info = gate.inspect_gate(query,state,frame)
@@ -97,6 +108,22 @@ class FiringDesk:
                 'gate':gate_info,'recall':recall.diagnose(query,state,allowed,frame),
                 'ranking':order.explain_order(offers,assigned,query.limit),
                 'released_cursor':frame.recipe_revision.cursor}
+
+    def review_pickups(self, raw, actor):
+        """Operator reconciliation of old-receipt material-pickup results.
+
+        Reads the publication frame visible at the requested ``at`` and
+        adjudicates inline collections together with published
+        ``receipts``/``batch_stops``/``zone_checks``/``reinspections``.
+        Read-only: like diagnostics it does not mint a decision receipt.
+        """
+        if not actor.operator:
+            raise InputError('receipt review requires operator role')
+        object_value(raw, 'review request')
+        now = self.clock()
+        at = integer(raw.get('at', now), 'as-of review time')
+        frame, _ = self.store.frame(at)
+        return receipt_review.run_review(raw, frame, now)
 
 
 def fixture_at(source):

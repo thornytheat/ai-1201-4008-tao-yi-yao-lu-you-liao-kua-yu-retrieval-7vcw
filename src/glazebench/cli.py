@@ -42,7 +42,8 @@ def options():
     action = cli.add_subparsers(dest='command',required=True)
     for command in ('seed','demo'):
         action.add_parser(command).add_argument('--sample',default=SAMPLE)
-    for command in ('substitute','inspect','batch','publish','rollback'):
+    for command in ('substitute','inspect','batch','publish','rollback',
+                    'review','reconcile','pickup'):
         action.add_parser(command).add_argument('input',help='JSON file or - for standard input')
     action.add_parser('versions')
     return cli
@@ -60,7 +61,10 @@ def execute(args):
     body = read(args.input)
     paths = {'substitute':lambda:engine.decide(body,actor),'inspect':lambda:engine.diagnostics(body,actor),
              'batch':lambda:engine.batch(body,actor),'publish':lambda:engine.publish(body),
-             'rollback':lambda:engine.rollback(body)}
+             'rollback':lambda:engine.rollback(body),
+             'review':lambda:engine.review_pickups(body,actor),
+             'reconcile':lambda:engine.review_pickups(body,actor),
+             'pickup':lambda:engine.review_pickups(body,actor)}
     return paths[args.command]()
 
 

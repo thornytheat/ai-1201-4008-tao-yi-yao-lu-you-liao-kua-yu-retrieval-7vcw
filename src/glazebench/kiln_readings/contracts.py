@@ -42,7 +42,8 @@ def catalogue(raw):
 def patch_options(current, payload):
     config = object_value(payload.get('config', current.get('config', {})), 'config')
     settings = {'config':config}
-    for key in ('rules', 'holds','signals','exposures','campaigns'):
+    for key in ('rules', 'holds','signals','exposures','campaigns',
+                'receipts','old_receipts','batch_stops','zone_checks','reinspections'):
         settings[key] = rows(payload.get(key, current.get(key, [])), key)
     return settings
 

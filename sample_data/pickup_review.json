@@ -1,0 +1,112 @@
+{
+  "_description": "旧回执领料核对示例：试片复检停用后，按批次停用规则与窑区查实结果裁定领料。用法：.venv/bin/python -m glazebench.cli review sample_data/pickup_review.json",
+  "at": 12000,
+  "policy": {
+    "unverified_zone": "hold",
+    "_note": "窑区没查实的旧单由系统策略裁定：hold=暂缓领料（默认，优先追回）；release=放行（避免耽误其他窑区开窑）"
+  },
+  "reinspection": {
+    "enabled": false,
+    "stopped_at": 9800,
+    "reason": "试片复检渠道停用，晚到复检只作留痕，不得改写回执原签试片"
+  },
+  "batch_stops": [
+    {
+      "id": "stop-mw01-kiln-ab",
+      "glaze": "月白釉",
+      "batch": "MW-01",
+      "zones": ["kiln-a", "kiln-b"],
+      "begin": 10000,
+      "until": 20000,
+      "reason": "MW-01 月白釉在 kiln-a/kiln-b 的试片复检停用，相关旧回执需追回核对"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "RC-2601",
+      "glaze": "月白釉",
+      "batch": "MW-01",
+      "zone": "kiln-a",
+      "issued_at": 9000,
+      "tile_ref": "S-101"
+    },
+    {
+      "id": "RC-2602",
+      "glaze": "月白釉",
+      "batch": "MW-01",
+      "zone": "kiln-c",
+      "issued_at": 9100,
+      "tile_ref": "S-102"
+    },
+    {
+      "id": "RC-2603",
+      "glaze": "月白釉",
+      "batch": "MW-01",
+      "zone": "",
+      "issued_at": 9200,
+      "tile_ref": "S-103"
+    },
+    {
+      "id": "RC-2604",
+      "glaze": "月白釉",
+      "batch": "MW-01",
+      "zone": "",
+      "issued_at": 9300,
+      "tile_ref": "S-104"
+    },
+    {
+      "id": "RC-2605",
+      "glaze": "月白釉",
+      "batch": "MW-01",
+      "zone": "",
+      "issued_at": 9400,
+      "tile_ref": "S-105"
+    },
+    {
+      "id": "RC-2606",
+      "glaze": "月白釉",
+      "batch": "MW-02",
+      "zone": "kiln-a",
+      "issued_at": 11000,
+      "tile_ref": "S-201"
+    },
+    {
+      "id": "RC-2607",
+      "glaze": "月白釉",
+      "batch": "MW-01",
+      "zone": "kiln-a",
+      "issued_at": 9500,
+      "tile_ref": "S-107"
+    }
+  ],
+  "zone_checks": [
+    {
+      "receipt": "RC-2604",
+      "zone": "kiln-b",
+      "at": 10800,
+      "seen": 11000
+    },
+    {
+      "receipt": "RC-2605",
+      "zone": "kiln-c",
+      "at": 11200,
+      "seen": 11500
+    }
+  ],
+  "reinspections": [
+    {
+      "receipt": "RC-2607",
+      "tile": "RX-909",
+      "at": 11600,
+      "seen": 11800,
+      "result": "re-inspected on a different chip"
+    },
+    {
+      "receipt": "RC-2603",
+      "tile": "RX-LATE-3",
+      "at": 12800,
+      "seen": 13000,
+      "result": "arrives after the review instant"
+    }
+  ]
+}

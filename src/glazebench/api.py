@@ -12,8 +12,10 @@ from .engine import FiringDesk, fixture_at, sample_actor
 
 
 ENDPOINT = '/substitute'
+REVIEW_ROUTES = ('/receipt-review', '/pickup-review', '/reconcile')
 ROUTES = {'GET':['/healthz','/routes','/versions'],
-          'POST':[ENDPOINT, ENDPOINT+'/batch', ENDPOINT+'/inspect','/publications','/rollback']}
+          'POST':[ENDPOINT, ENDPOINT+'/batch', ENDPOINT+'/inspect','/publications','/rollback',
+                  *REVIEW_ROUTES]}
 
 
 def credentials(settings, demo):
@@ -93,7 +95,7 @@ def handler_for(engine, accounts):
             if caller is None:
                 self.reply(HTTPStatus.UNAUTHORIZED,{'error':'reader credentials required'})
                 return
-            restricted = address in ('/publications','/rollback',ENDPOINT+'/inspect')
+            restricted = address in ('/publications','/rollback',ENDPOINT+'/inspect',*REVIEW_ROUTES)
             if restricted and not caller.operator:
                 self.reply(HTTPStatus.FORBIDDEN,{'error':'operator credentials required'})
                 return
@@ -102,6 +104,8 @@ def handler_for(engine, accounts):
                 services = {ENDPOINT:lambda:engine.decide(body,caller), ENDPOINT+'/batch':lambda:engine.batch(body,caller),
                             ENDPOINT+'/inspect':lambda:engine.diagnostics(body,caller),
                             '/publications':lambda:engine.publish(body), '/rollback':lambda:engine.rollback(body)}
+                for route in REVIEW_ROUTES:
+                    services[route] = lambda: engine.review_pickups(body, caller)
                 answer = services[address]()
                 code = HTTPStatus.CREATED if address=='/publications' else HTTPStatus.OK
                 self.reply(code,answer)
